@@ -764,232 +764,189 @@ def calculate_mechanism(mechanism):
 
 # PAGE DISPLAY HELPERS
 
-def mechanism_display(mechanism):
+def save_draft_name(mechanism, mechanism_name):
+    if mechanism_name.strip() != "":
+        mechanism.name = mechanism_name.strip()
 
+
+def mechanism_display(mechanism):
     return [
-        "Name: " + mechanism.name,
-        "",
+        "Name: " + mechanism.name + "\n",
         Pre(create_graph(mechanism)),
-        "",
         Pre(create_point_table(mechanism)),
-        "",
-        Pre(create_force_table(mechanism)),
-        ""
+        Pre(create_force_table(mechanism))
     ]
 
 
 def draft_page(state, message=""):
-
     mechanism = state.draft
 
     contents = [
-        "CREATE MECHANISM",
-        "================",
-        "",
-        message,
-        "",
+        "CREATE MECHANISM\n",
+        (message + "\n") if message else "",
         "Name:",
-        TextBox("mechanism_name", mechanism.name),
-        "",
-        "ADD POINT",
-        Button("Add Point", "draft_add_point"),
-        "",
-        "ADD FORCE",
-        "Point (letter):",
-        TextBox("force_point"),
-        "Force (Newtons):",
-        TextBox("force_magnitude"),
-        "Angle (degrees counterclockwise from positive X):",
-        TextBox("force_angle"),
-        "Fixed Angle (T or F):",
-        TextBox("force_fixed_angle", "T"),
-        Button("Add Force", "draft_add_force"),
-        "",
-        "MOVE POINT",
+        TextBox("mechanism_name", mechanism.name),"\n",
+        "\nPOINTS\n",
+        Button("Add Point", "draft_add_point"),"\n",
+        "Point to Remove (letter):",
+        TextBox("remove_point_name"),"\n",
+        Button("Remove Point", "draft_remove_point"),"\n",
+        "\nMOVE POINT\n",
         "Point:",
-        TextBox("move_point"),
+        TextBox("move_point"),"\n",
         "New X:",
-        TextBox("move_x"),
+        TextBox("move_x"),"\n",
         "New Y:",
-        TextBox("move_y"),
-        Button("Change", "draft_move_point"),
-        "",
-        "FIX POINT",
-        "Point:",
-        TextBox("fix_point"),
-        Button("Fix", "draft_fix_point"),
-        "",
-        "ADD CONNECTION",
-        "Point 1:",
-        TextBox("connect_point_1"),
-        "Point 2:",
-        TextBox("connect_point_2"),
-        Button("Connect", "draft_connect"),
-        "",
-        "REMOVE CONSTRAINT",
-        "Enter a command:",
-        "F,Number = Remove Force",
-        "P,Letter = Remove Point",
-        "C,Letter,Letter = Remove Connection",
-        "f,Letter = Remove Fix",
-        TextBox("remove_command"),
-        Button("Remove", "draft_remove"),
-        "",
-        "GRAPH",
+        TextBox("move_y"),"\n",
+        Button("Move Point", "draft_move_point"),"\n",
+        "\nFORCES\n",
+        "Point (letter):",
+        TextBox("force_point"),"\n",
+        "Force (Newtons):",
+        TextBox("force_magnitude"),"\n",
+        "Angle (degrees counterclockwise from positive X):",
+        TextBox("force_angle"),"\n",
+        "Fixed Angle (T or F):",
+        TextBox("force_fixed_angle", "T"),"\n",
+        Button("Add Force", "draft_add_force"),"\n",
+        "Force Number to Remove:",
+        TextBox("remove_force_num"),"\n",
+        Button("Remove Force", "draft_remove_force"),"\n",
+        "\nFIX POINT\n",
+        "Point to Fix (letter):",
+        TextBox("fix_point"),"\n",
+        Button("Fix Point", "draft_fix_point"),"\n",
+        "Point to Unfix (letter):",
+        TextBox("unfix_point"),"\n",
+        Button("Remove Fix", "draft_remove_fix"),"\n",
+        "\nCONNECTIONS\n",
+        "Add Connection - Point 1:",
+        TextBox("connect_point_1"),"\n",
+        "Add Connection - Point 2:",
+        TextBox("connect_point_2"),"\n",
+        Button("Connect", "draft_connect"),"\n",
+        "Remove Connection - Point 1:",
+        TextBox("remove_conn_1"),"\n",
+        "Remove Connection - Point 2:",
+        TextBox("remove_conn_2"),"\n",
+        Button("Remove Connection", "draft_remove_connection"),"\n",
+        "\nPREVIEW\n",
         Pre(create_graph(mechanism)),
-        "",
         Pre(create_point_table(mechanism)),
-        "",
         Pre(create_force_table(mechanism)),
-        "",
         Button("SAVE MECHANISM", "save_mechanism"),
         Button("Cancel", "view_mechanisms")
     ]
 
-    return Page(state, contents)
+    return Page(state, [item for item in contents if item != ""])
+
 
 # HOME PAGE
 
 @route
 def index(state: State) -> Page:
-
     return Page(state, [
-        "MECHANICAL FORCE ANALYZER",
-        "\n",
-        "",
-        "Project Name: " + state.project_name,
-        "",
-        "Create and analyze two-dimensional mechanical systems.",
-        "",
-        "Features:",
-        "- Add and move points.",
-        "- Apply forces at different angles.",
-        "- Fix points.",
-        "- Connect points.",
-        "- View point and force tables.",
-        "- Calculate static equilibrium.",
-        "- Analyze axial beam forces.",
-        "",
+        "MECHANICAL FORCE ANALYZER\n",
+        "Project Name: " + state.project_name + "\n",
+        "Create and analyze two-dimensional mechanical systems.\n",
+        "Features:\n"
+        "- Add and move points.\n"
+        "- Apply forces at different angles.\n"
+        "- Fix points.\n"
+        "- Connect points.\n"
+        "- View point and force tables.\n"
+        "- Calculate static equilibrium.\n"
+        "- Analyze axial beam forces.\n",
         Button("Create Mechanism", "new_mechanism"),
         Button("View Existing Mechanisms", "view_mechanisms")
     ])
+
 
 # CREATE A NEW MECHANISM
 
 @route
 def new_mechanism(state: State) -> Page:
-
     state.draft = create_empty_mechanism()
     state.editing_index = -1
-
     return draft_page(state)
 
-# ADD POINT
+
+# ADD & REMOVE POINT
 
 @route
 def draft_add_point(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
     mechanism = state.draft
-
-    if mechanism_name.strip() != "":
-        mechanism.name = mechanism_name.strip()
+    save_draft_name(mechanism, mechanism_name)
 
     name = next_point_name(mechanism)
-
     if name is None:
-        return draft_page(state, "Maximum of 26 points reached.")
+        return draft_page(state, "ERROR: Maximum of 26 points reached.")
 
     mechanism.points.append(
-        Point(
-            name=name,
-            x=0,
-            y=0,
-            fixed=False,
-            connections=[]
-        )
+        Point(name=name, x=0, y=0, fixed=False, connections=[])
     )
-
     update_connections(mechanism)
 
-    return draft_page(
-        state,
-        "SUCCESS: Point " + name + " added at (0,0)."
-    )
+    return draft_page(state, "SUCCESS: Point " + name + " added at (0,0).")
 
-# ADD FORCE
 
 @route
-def draft_add_force(
+def draft_remove_point(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
     mechanism = state.draft
+    save_draft_name(mechanism, mechanism_name)
 
-    point = find_point(mechanism, force_point)
-
-    magnitude = valid_number(force_magnitude)
-    angle = valid_number(force_angle)
-
-    fixed_text = force_fixed_angle.strip().upper()
-
+    point = find_point(mechanism, remove_point_name.strip())
     if point is None:
-        return draft_page(state, "ERROR: Point does not exist.")
+        return draft_page(state, "ERROR: Point not found.")
 
-    if magnitude is None or magnitude < 0:
-        return draft_page(state, "ERROR: Enter a valid force.")
+    mechanism.points.remove(point)
+    mechanism.forces = [
+        force for force in mechanism.forces if force.point != point.name
+    ]
+    mechanism.connections = [
+        connection for connection in mechanism.connections
+        if connection.point1 != point.name and connection.point2 != point.name
+    ]
+    update_connections(mechanism)
 
-    if angle is None:
-        return draft_page(state, "ERROR: Enter a valid angle.")
+    return draft_page(state, "Point " + point.name + " removed.")
 
-    if fixed_text not in ["T", "F", "TRUE", "FALSE"]:
-        return draft_page(state, "Fixed Angle must be T or F.")
-
-    fixed_angle = fixed_text in ["T", "TRUE"]
-
-    mechanism.name = mechanism_name
-
-    number = next_force_number(mechanism)
-
-    mechanism.forces.append(
-        Force(
-            number,
-            point.name,
-            magnitude,
-            angle,
-            fixed_angle
-        )
-    )
-
-    return draft_page(
-        state,
-        "Force " + str(number) + " added successfully."
-    )
 
 # MOVE POINT
 
@@ -997,30 +954,32 @@ def draft_add_force(
 def draft_move_point(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
-    point = find_point(state.draft, move_point)
+    save_draft_name(state.draft, mechanism_name)
+    point = find_point(state.draft, move_point.strip())
 
     x = valid_number(move_x)
     y = valid_number(move_y)
 
     if point is None:
         return draft_page(state, "ERROR: Point does not exist.")
-
     if x is None or y is None:
         return draft_page(state, "ERROR: Enter valid coordinates.")
-
     if not x.is_integer() or not y.is_integer():
         return draft_page(state, "ERROR: Coordinates must be integers.")
 
@@ -1033,226 +992,242 @@ def draft_move_point(
     point.x = x
     point.y = y
 
-    return draft_page(
-        state,
-        "Point " + point.name + " moved successfully."
+    return draft_page(state, "Point " + point.name + " moved to (" + str(x) + "," + str(y) + ").")
+
+
+# ADD & REMOVE FORCE
+
+@route
+def draft_add_force(
+    state: State,
+    mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
+    force_point: str = "",
+    force_magnitude: str = "",
+    force_angle: str = "",
+    force_fixed_angle: str = "",
+    remove_force_num: str = "",
+    fix_point: str = "",
+    unfix_point: str = "",
+    connect_point_1: str = "",
+    connect_point_2: str = "",
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
+) -> Page:
+    mechanism = state.draft
+    save_draft_name(mechanism, mechanism_name)
+
+    point = find_point(mechanism, force_point.strip())
+    magnitude = valid_number(force_magnitude)
+    angle = valid_number(force_angle)
+    fixed_text = force_fixed_angle.strip().upper()
+
+    if point is None:
+        return draft_page(state, "ERROR: Point does not exist.")
+    if magnitude is None or magnitude < 0:
+        return draft_page(state, "ERROR: Enter a valid force.")
+    if angle is None:
+        return draft_page(state, "ERROR: Enter a valid angle.")
+    if fixed_text not in ["T", "F", "TRUE", "FALSE"]:
+        return draft_page(state, "ERROR: Fixed Angle must be T or F.")
+
+    fixed_angle = fixed_text in ["T", "TRUE"]
+    number = next_force_number(mechanism)
+
+    mechanism.forces.append(
+        Force(number, point.name, magnitude, angle, fixed_angle)
     )
 
-# FIX POINT
+    return draft_page(state, "Force " + str(number) + " added successfully.")
+
+
+@route
+def draft_remove_force(
+    state: State,
+    mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
+    force_point: str = "",
+    force_magnitude: str = "",
+    force_angle: str = "",
+    force_fixed_angle: str = "",
+    remove_force_num: str = "",
+    fix_point: str = "",
+    unfix_point: str = "",
+    connect_point_1: str = "",
+    connect_point_2: str = "",
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
+) -> Page:
+    mechanism = state.draft
+    save_draft_name(mechanism, mechanism_name)
+
+    number = valid_number(remove_force_num.strip())
+    if number is None or not number.is_integer():
+        return draft_page(state, "ERROR: Enter a valid force number.")
+
+    number = int(number)
+    for force in mechanism.forces:
+        if force.number == number:
+            mechanism.forces.remove(force)
+            return draft_page(state, "Force " + str(number) + " removed.")
+
+    return draft_page(state, "ERROR: Force not found.")
+
+
+# FIX & UNFIX POINT
 
 @route
 def draft_fix_point(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
-    point = find_point(state.draft, fix_point)
+    save_draft_name(state.draft, mechanism_name)
+    point = find_point(state.draft, fix_point.strip())
 
     if point is None:
         return draft_page(state, "ERROR: Point does not exist.")
 
     point.fixed = True
+    return draft_page(state, "Point " + point.name + " is now fixed.")
 
-    return draft_page(
-        state,
-        "Point " + point.name + " is now fixed."
-    )
 
-# CONNECT POINTS
+@route
+def draft_remove_fix(
+    state: State,
+    mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
+    force_point: str = "",
+    force_magnitude: str = "",
+    force_angle: str = "",
+    force_fixed_angle: str = "",
+    remove_force_num: str = "",
+    fix_point: str = "",
+    unfix_point: str = "",
+    connect_point_1: str = "",
+    connect_point_2: str = "",
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
+) -> Page:
+    save_draft_name(state.draft, mechanism_name)
+    point = find_point(state.draft, unfix_point.strip())
+
+    if point is None:
+        return draft_page(state, "ERROR: Point not found.")
+
+    point.fixed = False
+    return draft_page(state, "Fixed constraint removed from " + point.name + ".")
+
+
+# ADD & REMOVE CONNECTION
 
 @route
 def draft_connect(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
     mechanism = state.draft
+    save_draft_name(mechanism, mechanism_name)
 
-    p1 = find_point(mechanism, connect_point_1)
-    p2 = find_point(mechanism, connect_point_2)
+    p1 = find_point(mechanism, connect_point_1.strip())
+    p2 = find_point(mechanism, connect_point_2.strip())
 
     if p1 is None or p2 is None:
         return draft_page(state, "ERROR: One or both points do not exist.")
-
     if p1.name == p2.name:
         return draft_page(state, "ERROR: Cannot connect a point to itself.")
 
     for connection in mechanism.connections:
-
         if (
-            connection.point1 == p1.name
-            and connection.point2 == p2.name
-        ) or (
-            connection.point1 == p2.name
-            and connection.point2 == p1.name
+            (connection.point1 == p1.name and connection.point2 == p2.name)
+            or (connection.point1 == p2.name and connection.point2 == p1.name)
         ):
             return draft_page(state, "ERROR: Connection already exists.")
 
-    mechanism.connections.append(
-        Connection(p1.name, p2.name)
-    )
-
+    mechanism.connections.append(Connection(p1.name, p2.name))
     update_connections(mechanism)
 
-    return draft_page(
-        state,
-        "Connected " + p1.name + " to " + p2.name + "."
-    )
+    return draft_page(state, "Connected " + p1.name + " to " + p2.name + ".")
 
-# REMOVE CONSTRAINT
 
 @route
-def draft_remove(
+def draft_remove_connection(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
     mechanism = state.draft
+    save_draft_name(mechanism, mechanism_name)
 
-    parts = [
-        part.strip()
-        for part in remove_command.split(",")
-    ]
+    p1 = remove_conn_1.strip().upper()
+    p2 = remove_conn_2.strip().upper()
 
-    if len(parts) < 2:
-        return draft_page(state, "Invalid removal command.")
+    if p1 == "" or p2 == "":
+        return draft_page(state, "ERROR: Enter both points to remove a connection.")
 
-    command = parts[0]
+    for connection in mechanism.connections:
+        if (
+            (connection.point1 == p1 and connection.point2 == p2)
+            or (connection.point1 == p2 and connection.point2 == p1)
+        ):
+            mechanism.connections.remove(connection)
+            update_connections(mechanism)
+            return draft_page(state, "Connection " + p1 + "-" + p2 + " removed.")
 
-    # Remove force: F,1
+    return draft_page(state, "ERROR: Connection not found.")
 
-    if command == "F" and len(parts) == 2:
-
-        number = valid_number(parts[1])
-
-        if number is None or not number.is_integer():
-            return draft_page(state, "Invalid force number.")
-
-        number = int(number)
-
-        for force in mechanism.forces:
-
-            if force.number == number:
-
-                mechanism.forces.remove(force)
-
-                return draft_page(
-                    state,
-                    "Force " + str(number) + " removed."
-                )
-
-        return draft_page(state, "Force not found.")
-
-    # Remove point: P,A
-
-    elif command == "P" and len(parts) == 2:
-
-        point = find_point(mechanism, parts[1])
-
-        if point is None:
-            return draft_page(state, "Point not found.")
-
-        mechanism.points.remove(point)
-
-        mechanism.forces = [
-            force for force in mechanism.forces
-            if force.point != point.name
-        ]
-
-        mechanism.connections = [
-            connection
-            for connection in mechanism.connections
-            if (
-                connection.point1 != point.name
-                and connection.point2 != point.name
-            )
-        ]
-
-        update_connections(mechanism)
-
-        return draft_page(
-            state,
-            "Point " + point.name + " removed."
-        )
-
-    # Remove connection: C,A,B
-
-    elif command == "C" and len(parts) == 3:
-
-        p1 = parts[1].upper()
-        p2 = parts[2].upper()
-
-        for connection in mechanism.connections:
-
-            if (
-                connection.point1 == p1
-                and connection.point2 == p2
-            ) or (
-                connection.point1 == p2
-                and connection.point2 == p1
-            ):
-
-                mechanism.connections.remove(connection)
-
-                update_connections(mechanism)
-
-                return draft_page(
-                    state,
-                    "Connection removed."
-                )
-
-        return draft_page(state, "Connection not found.")
-
-    # Remove fixed support: f,A
-
-    elif command == "f" and len(parts) == 2:
-
-        point = find_point(mechanism, parts[1])
-
-        if point is None:
-            return draft_page(state, "Point not found.")
-
-        point.fixed = False
-
-        return draft_page(
-            state,
-            "Fixed constraint removed from " + point.name + "."
-        )
-
-    return draft_page(state, "Invalid removal command.")
 
 # SAVE MECHANISM
 
@@ -1260,59 +1235,48 @@ def draft_remove(
 def save_mechanism(
     state: State,
     mechanism_name: str = "",
+    remove_point_name: str = "",
+    move_point: str = "",
+    move_x: str = "",
+    move_y: str = "",
     force_point: str = "",
     force_magnitude: str = "",
     force_angle: str = "",
     force_fixed_angle: str = "",
-    move_point: str = "",
-    move_x: str = "",
-    move_y: str = "",
+    remove_force_num: str = "",
     fix_point: str = "",
+    unfix_point: str = "",
     connect_point_1: str = "",
     connect_point_2: str = "",
-    remove_command: str = ""
+    remove_conn_1: str = "",
+    remove_conn_2: str = ""
 ) -> Page:
-
     name = mechanism_name.strip()
 
     if name == "":
         return draft_page(state, "ERROR: Give your mechanism a name.")
-
     if len(state.draft.points) == 0:
         return draft_page(state, "ERROR: Add at least one point.")
 
     state.draft.name = name
 
     if state.editing_index == -1:
-
-        state.mechanisms.append(
-            copy.deepcopy(state.draft)
-        )
-
+        state.mechanisms.append(copy.deepcopy(state.draft))
     else:
-
-        state.mechanisms[state.editing_index] = (
-            copy.deepcopy(state.draft)
-        )
+        state.mechanisms[state.editing_index] = copy.deepcopy(state.draft)
 
     state.editing_index = -1
-
     return view_mechanisms(state)
+
 
 # VIEW MECHANISMS
 
 @route
 def view_mechanisms(state: State) -> Page:
-
-    contents = [
-        "VIEW MECHANISMS",
-        "================",
-        ""
-    ]
+    contents = ["VIEW MECHANISMS\n"]
 
     if len(state.mechanisms) == 0:
-
-        contents.append("No saved mechanisms yet.")
+        contents.append("No saved mechanisms yet.\n")
 
     sorted_mechanisms = sorted(
         enumerate(state.mechanisms),
@@ -1320,73 +1284,33 @@ def view_mechanisms(state: State) -> Page:
     )
 
     for index, mechanism in sorted_mechanisms:
-
-        contents.append("")
-        contents.append("MECHANISM: " + mechanism.name)
-
         contents.append(
-            "Points: " + str(len(mechanism.points))
+            "\nMECHANISM: " + mechanism.name + "\n" +
+            "Points: " + str(len(mechanism.points)) +
+            " | Forces: " + str(len(mechanism.forces)) +
+            " | Connections: " + str(len(mechanism.connections)) + "\n"
+        )
+        contents.append(
+            Button("Edit", "edit_mechanism", [Argument("mechanism_index", index)])
+        )
+        contents.append(
+            Button("Details", "select_details", [Argument("mechanism_index", index)])
+        )
+        contents.append(
+            Button("Calculations", "select_calculations", [Argument("mechanism_index", index)])
+        )
+        contents.append(
+            Button("Results", "select_results", [Argument("mechanism_index", index)])
+        )
+        contents.append(
+            Button("Delete", "delete_mechanism", [Argument("mechanism_index", index)])
         )
 
-        contents.append(
-            "Forces: " + str(len(mechanism.forces))
-        )
-
-        contents.append(
-            "Connections: " + str(len(mechanism.connections))
-        )
-
-        contents.append(
-            Button(
-                "Edit",
-                "edit_mechanism",
-                [Argument("mechanism_index", index)]
-            )
-        )
-
-        contents.append(
-            Button(
-                "Details",
-                "select_details",
-                [Argument("mechanism_index", index)]
-            )
-        )
-
-        contents.append(
-            Button(
-                "Calculations",
-                "select_calculations",
-                [Argument("mechanism_index", index)]
-            )
-        )
-
-        contents.append(
-            Button(
-                "Results",
-                "select_results",
-                [Argument("mechanism_index", index)]
-            )
-        )
-
-        contents.append(
-            Button(
-                "Delete",
-                "delete_mechanism",
-                [Argument("mechanism_index", index)]
-            )
-        )
-
-        contents.append("---------------------------")
-
-    contents.append(
-        Button("Create New Mechanism", "new_mechanism")
-    )
-
-    contents.append(
-        Button("Home", "index")
-    )
+    contents.append(Button("Create New Mechanism", "new_mechanism"))
+    contents.append(Button("Home", "index"))
 
     return Page(state, contents)
+
 
 # EDIT MECHANISM
 
@@ -1410,6 +1334,7 @@ def edit_mechanism(
         "Editing: " + state.draft.name
     )
 
+
 # DELETE MECHANISM
 
 @route
@@ -1426,6 +1351,7 @@ def delete_mechanism(
 
     return view_mechanisms(state)
 
+
 # SELECT MECHANISM FOR DETAILS
 
 @route
@@ -1440,50 +1366,27 @@ def select_details(
 
     return details(state)
 
+
 # DETAILS PAGE
 
 @route
 def details(state: State) -> Page:
-
-    if not (
-        0 <= state.selected_index < len(state.mechanisms)
-    ):
-
+    if not (0 <= state.selected_index < len(state.mechanisms)):
         return view_mechanisms(state)
 
     mechanism = state.mechanisms[state.selected_index]
 
-    contents = [
-        "MECHANISM DETAILS",
-        "=================",
-        ""
-    ]
-
+    contents = ["MECHANISM DETAILS\n"]
     contents += mechanism_display(mechanism)
-
     contents += [
         Button("View Mechanisms", "view_mechanisms"),
-
-        Button(
-            "Edit",
-            "edit_mechanism",
-            [Argument("mechanism_index", state.selected_index)]
-        ),
-
-        Button(
-            "Calculations",
-            "select_calculations",
-            [Argument("mechanism_index", state.selected_index)]
-        ),
-
-        Button(
-            "Results",
-            "select_results",
-            [Argument("mechanism_index", state.selected_index)]
-        )
+        Button("Edit", "edit_mechanism", [Argument("mechanism_index", state.selected_index)]),
+        Button("Calculations", "select_calculations", [Argument("mechanism_index", state.selected_index)]),
+        Button("Results", "select_results", [Argument("mechanism_index", state.selected_index)])
     ]
 
     return Page(state, contents)
+
 
 # CALCULATIONS PAGE
 
@@ -1509,28 +1412,22 @@ def select_calculations(
 
 @route
 def calculations(state: State) -> Page:
-
-    if not (
-        0 <= state.selected_index < len(state.mechanisms)
-    ):
+    if not (0 <= state.selected_index < len(state.mechanisms)):
         return view_mechanisms(state)
 
     mechanism = state.mechanisms[state.selected_index]
 
     contents = [
-        "CALCULATIONS",
-        "============",
-        "",
-        "Mechanism: " + mechanism.name,
-        "",
+        "CALCULATIONS\n",
+        "Mechanism: " + mechanism.name + "\n",
         Pre("\n".join(state.calculations_log)),
-        "",
         Button("Results", "results"),
         Button("View Mechanisms", "view_mechanisms"),
         Button("Details", "details")
     ]
 
     return Page(state, contents)
+
 
 # SELECT RESULTS
 
@@ -1553,78 +1450,47 @@ def select_results(
 
     return results(state)
 
+
 # RESULTS PAGE
 
 @route
 def results(state: State) -> Page:
-
-    if not (
-        0 <= state.selected_index < len(state.mechanisms)
-    ):
+    if not (0 <= state.selected_index < len(state.mechanisms)):
         return view_mechanisms(state)
 
     mechanism = state.mechanisms[state.selected_index]
 
     contents = [
-        "MECHANISM RESULTS",
-        "=================",
-        "",
-        "Mechanism: " + mechanism.name,
-        "",
-        "BEAM FORCES AND SUPPORT REACTIONS",
-        "---------------------------------",
-        ""
+        "MECHANISM RESULTS\n",
+        "Mechanism: " + mechanism.name + "\n",
+        "BEAM FORCES AND SUPPORT REACTIONS:\n"
     ]
 
     for result in state.results:
-        contents.append(result)
+        contents.append(result + "\n")
 
-    contents += [
-        "",
-        "EXTERNAL FORCE INFORMATION",
-        "--------------------------",
-        ""
-    ]
+    contents.append("\nEXTERNAL FORCE INFORMATION:\n")
 
     for force in mechanism.forces:
-
-        fx = force.magnitude * math.cos(
-            math.radians(force.angle)
-        )
-
-        fy = force.magnitude * math.sin(
-            math.radians(force.angle)
-        )
-
+        fx = force.magnitude * math.cos(math.radians(force.angle))
+        fy = force.magnitude * math.sin(math.radians(force.angle))
         contents.append(
-            "Force " + str(force.number) +
-            " at " + force.point
+            "Force " + str(force.number) + " at " + force.point +
+            " | X Component: " + str(round(fx, 4)) + " N" +
+            " | Y Component: " + str(round(fy, 4)) + " N\n"
         )
-
-        contents.append(
-            "X Component: " + str(round(fx, 4)) + " N"
-        )
-
-        contents.append(
-            "Y Component: " + str(round(fy, 4)) + " N"
-        )
-
-        contents.append("")
 
     contents += [
-        "STRESS INFORMATION",
-        "-------------------",
-        "",
-        "Numerical beam stress requires cross-sectional area.",
-        "This version reports axial member forces, not "
-        "verified material stress or structural safety.",
-        "",
+        "\nSTRESS INFORMATION:\n",
+        "Numerical beam stress requires cross-sectional area. "
+        "This version reports axial member forces, not verified material stress or structural safety.\n",
         Button("View Calculations", "calculations"),
         Button("View Mechanisms", "view_mechanisms"),
         Button("Details", "details")
     ]
 
     return Page(state, contents)
+
 
 # START SERVER
 
@@ -1639,4 +1505,3 @@ start_server(
         "Mechanical Force Analyzer"
     )
 )
-
